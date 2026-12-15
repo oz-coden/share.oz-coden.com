@@ -23,6 +23,15 @@ GET と HEAD に対応。HTML、PDF、PNG、JPEG、WebP、TXT はインライン
 2. Workers & Pages で対象 Worker の Settings → Builds から GitHub リポジトリに接続する。ルートはリポジトリ直下、本番ブランチは main。ビルドコマンドは node --test、デプロイコマンドは npx wrangler deploy。追加のプレビュー配布は無効にする。
 3. デプロイ後にカスタムドメインとバインディングを再確認する。公開可能な資料で拡張子あり・なしの表示と削除後の 404 を確認する。以前の配信でキャッシュが残る場合は新しい ID を使う。
 
+## 配布ファイルを置く前の確認
+
+```sh
+curl -i https://share.oz-coden.com/
+curl -I https://share.oz-coden.com/handout-check-missing.pdf
+```
+
+ルートは 400 と本文 `Invalid file ID` を返す。2 件目は該当するファイルがなければ 404 を返す。両方の応答に `Cache-Control: no-store` が付くことを確認する。ルートの応答だけでは R2 への接続は確認できない。
+
 ## テスト
 
 Node.js 24 以降で node --test を実行する。R2 の代替実装を使い、実バケットには接続しない。
