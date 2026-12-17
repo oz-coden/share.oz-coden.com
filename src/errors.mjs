@@ -19,5 +19,5 @@ main{padding:clamp(3rem,10vw,7rem) 0}h1{font-size:clamp(1.65rem,5vw,2.6rem);marg
 p{max-width:36em;color:var(--sub)}a,span{color:var(--blue)}main a{display:inline-block;padding:.65rem 0;margin-right:1.5rem}
 </style></head><body><header><a href="https://oz-coden.com/"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke-width="3"><circle cx="10" cy="14" r="8" stroke="currentColor"/><path d="M15 6h11L14 22h12" stroke="var(--blue)"/></svg>oz-coden</a></header>
 <main><span>Share / ${status}</span><h1>${title}<span>.</span></h1><p>${description}</p>
-<a href="https://oz-coden.com/">トップへ戻る</a>${status===404?'<a href="https://tools.oz-coden.com/errors/404/">迷路で遊ぶ</a>':''}</main></body></html>`;
+<a href="https://oz-coden.com/">トップへ戻る</a>${status===404?'<a href="https://play.oz-coden.com/errors/404/">迷路で遊ぶ</a>':''}</main></body></html>`;
 }

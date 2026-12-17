@@ -23,7 +23,9 @@ test("root and malformed names never access storage", async () => {
   for (const path of ["","a/b","a.b.c","a%2Fb","x%2Epdf",".env","日本語.pdf"]) {
     const response = await worker.fetch(new Request("https://share.example/"+path), env);
     assert.equal(response.status,404);
-    assert.match(await response.text(), /資料が見つかりません/);
+    const html=await response.text();
+    assert.match(html, /資料が見つかりません/);
+    assert(html.includes('href="https://play.oz-coden.com/errors/404/"'));
   }
   assert.deepEqual(calls, []);
 });
