@@ -36,3 +36,7 @@ curl -I https://share.oz-coden.com/handout-check-missing.pdf
 ## テスト
 
 Node.js 24 以降で node --test を実行する。R2 の代替実装を使い、実バケットには接続しない。
+
+## 共通ヘッダー
+
+エラーページのヘッダーは `node sync-ui.mjs ../tools.oz-coden.com` で再生成する。生成した src/shared-header.mjs を一緒にコミットする。共通のスタイルとテーマ選択はエラー応答に含め、R2 の配布ファイルは書き換えない。
