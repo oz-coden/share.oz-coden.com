@@ -4,6 +4,12 @@ import worker from "./src/index.mjs";
 
 function client(...keys) {
   const bucket = {
+    async list({prefix,cursor}) {
+      const all = keys.filter(key => key.startsWith(prefix));
+      const index = Number(cursor ?? 0);
+      return { objects: all.slice(index,index+1).map(key=>({key})),
+        truncated: index+1<all.length, cursor: String(index+1) };
+    },
     async head(key) { return keys.includes(key) ? { size: key.length } : null; },
     async get(key) { return keys.includes(key) ? { size: key.length, body: key } : null; },
   };
@@ -11,10 +17,10 @@ function client(...keys) {
     new Request("https://share.example/" + path, { method }), { share_files: bucket });
 }
 
-test("aliases and malformed names never access storage", async () => {
+test("root and malformed names never access storage", async () => {
   const calls = [];
   const env = { share_files: new Proxy({}, { get(_, key) { calls.push(key); } }) };
-  for (const path of ["","talk","a/b","a.b.c","a%2Fb","x%2Epdf",".env","日本語.pdf"]) {
+  for (const path of ["","a/b","a.b.c","a%2Fb","x%2Epdf",".env","日本語.pdf"]) {
     const response = await worker.fetch(new Request("https://share.example/"+path), env);
     assert.equal(response.status,404);
     assert.match(await response.text(), /資料が見つかりません/);
@@ -68,3 +74,36 @@ for (const [ext, mime] of Object.entries({html:"text/html",pdf:"application/pdf"
     assert.equal(r.headers.get("cache-control"), "no-store");
   });
 }
+
+test("single match across pages, matching case, no redirect, and deletion", async () => {
+  const read = client("talk.pdf.bak", "talk.x/private.pdf", "talk.PDF", "talks.txt");
+  const response = await read("talk?source=short");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/pdf");
+  assert.equal(await response.text(), "talk.PDF");
+  const head = await read("talk", "HEAD");
+  assert.equal(head.body, null);
+  assert.equal(head.headers.get("content-length"), "8");
+  assert.equal((await read("Talk")).status, 404);
+  assert.equal((await client()("talk")).status, 404);
+});
+
+test("ambiguous and missing aliases return identical public responses", async () => {
+  const read = client("demo.pdf", "demo.txt.bak", "demo.zip");
+  for(const method of ["GET","HEAD"]) {
+    const r = await read("demo",method);
+    const missing = await read("missing",method);
+    assert.equal(r.status,404);
+    assert.equal(r.status,missing.status);
+    assert.deepEqual([...r.headers],[...missing.headers]);
+    assert.equal(r.headers.get("cache-control"),"no-store");
+    if(method==="HEAD") assert.equal(r.body,null);
+    assert.equal(await r.text(),await missing.text());
+  }
+  assert.equal((await read("demo.zip")).status,200);
+});
+
+test("explicit extensions do not list or fall back to other files",async()=>{
+  const env={share_files:{get:async()=>null}};
+  assert.equal((await worker.fetch(new Request("https://share.example/demo.pdf"),env)).status,404);
+});

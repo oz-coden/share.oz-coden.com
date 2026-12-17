@@ -13,6 +13,23 @@ const types = new Map([
 // Only top-level files with one extension are public.
 const fileName = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9]+)$/;
 
+// An extensionless ID is usable only while it has a single public match.
+async function resolveKey(bucket, id) {
+  if (fileName.test(id)) return id;
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return 404;
+  let match, cursor;
+  do {
+    const page = await bucket.list({ prefix: id + ".", cursor });
+    for (const { key } of page.objects) {
+      if (fileName.exec(key)?.[1] !== id) continue;
+      if (match) return 404;
+      match = key;
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return match ?? 404;
+}
+
 export default {
   async fetch(request, env) {
     const head = request.method === "HEAD";
@@ -31,11 +48,12 @@ export default {
       return error(405);
     }
 
-    const key = new URL(request.url).pathname.slice(1);
-    if (!fileName.test(key)) return error(404);
-    let object;
+    const id = new URL(request.url).pathname.slice(1);
+    let key, object;
     try {
       const bucket = env.share_files;
+      key = await resolveKey(bucket, id);
+      if (typeof key === "number") return error(key);
       object = head ? await bucket.head(key) : await bucket.get(key);
     } catch {
       return error(503);
