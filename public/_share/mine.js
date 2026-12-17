@@ -2,6 +2,7 @@
 const sizes = [2, 3, 5];
 const byId = id => document.getElementById(id);
 const submit = byId('submit'), choices = byId('choices'), hint = byId('hint'), clear = byId('clear');
+const intro = document.querySelector('main > p'), invitation = intro.textContent;
 const digits = n => String(n).padStart(2, '0');
 const binary = n => n.toString(2).padStart(8, '0');
 const random = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -69,6 +70,7 @@ async function begin() {
   }
   selected.clear();
   revealed = 0;
+  if (level === 0) intro.textContent = invitation;
   byId('level').textContent = 'BLOCK ' + digits(level + 1) + ' / 03';
   byId('block').textContent = block;
   byId('task').textContent = sizes[level] + '枚で 00000000 を作れ。';
@@ -116,9 +118,10 @@ submit.onclick = async () => {
     hint.hidden = clear.hidden = true;
     const last = level === sizes.length - 1;
     phase = last ? 'cleared' : 'next';
-    byId('task').textContent = last ? '採掘完了。' : 'ブロック承認！';
-    byId('rule').textContent = last ? 'おめでとうございます。報酬として、何も入っていない環境変数を差し上げます。' : 'さすがです。では、もう少し働いてください。';
-    message(last ? 'SECRET_KEY=""　クリア！' : 'クリア！ 次は ' + sizes[level+1] + ' 枚です。', true);
+    byId('task').textContent = last ? '残念、見れませーん！' : 'ブロック承認！';
+    if (last) intro.textContent = '「見れる」とは言ってません。';
+    byId('rule').textContent = last ? '全3ブロック、クリア！　せっかくなので、環境変数をひとつだけどうぞ。' : 'さすがです。では、もう少し働いてください。';
+    message(last ? 'SECRET_KEY=""' : 'クリア！ 次は ' + sizes[level+1] + ' 枚です。', true);
     submit.textContent = last ? 'もう一度遊ぶ' : '次のブロックへ';
     return;
   }

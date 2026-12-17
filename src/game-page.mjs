@@ -45,7 +45,7 @@ footer{font-size:.875rem;color:var(--sub);margin-top:1.5rem}
 <body>${navigation}
 <main>
 <h1>Nice try<span>.</span></h1>
-<p>秘密のファイルをお探しですか？　残念。代わりに、ハッシュを掘っていきませんか。</p>
+<p>お探しのファイル、これを解いたら見れるかも…？</p>
 <section aria-labelledby="task">
 <div class="line"><strong id="level">BLOCK 01 / 03</strong><span id="block">SHA-256 · XOR</span></div>
 <h2 id="task">1 を全部消せ。</h2>
@@ -68,6 +68,6 @@ footer{font-size:.875rem;color:var(--sub);margin-top:1.5rem}
 </details>
 <footer>ゲーム専用の計算です。暗号資産の採掘や計算結果の送信は行いません。<p><a href="/">資料の共有に戻る</a></p></footer>
 </main>
-<script type="module" src="/_share/mine.js"></script>
+<script type="module" src="/_share/mine.js?v=2"></script>
 </body></html>\n`;
 }
