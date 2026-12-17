@@ -1,3 +1,5 @@
+import { errorPage } from "./errors.mjs";
+
 const types = new Map([
   ["pdf", "application/pdf"],
   ["html", "text/html; charset=utf-8"],
@@ -11,23 +13,6 @@ const types = new Map([
 // Only top-level files with one extension are public.
 const fileName = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9]+)$/;
 
-async function resolveKey(bucket, id) {
-  if (fileName.test(id)) return id;
-  if (!/^[A-Za-z0-9_-]+$/.test(id)) return 400;
-
-  let found, cursor;
-  do {
-    const page = await bucket.list({ prefix: id + ".", cursor });
-    for (const { key } of page.objects) {
-      if (fileName.exec(key)?.[1] !== id) continue;
-      if (found) return 409;
-      found = key;
-    }
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  return found ?? 404;
-}
-
 export default {
   async fetch(request, env) {
     const head = request.method === "HEAD";
@@ -36,23 +21,26 @@ export default {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     });
-    const error = (status, message) =>
-      new Response(head ? null : message, { status, headers });
-
+    headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    const error = status => {
+      headers.set("Content-Type", "text/html; charset=utf-8");
+      return new Response(head ? null : errorPage(status), { status, headers });
+    };
     if (!head && request.method !== "GET") {
       headers.set("Allow", "GET, HEAD");
-      return error(405, "Method not allowed");
+      return error(405);
     }
 
-    const id = new URL(request.url).pathname.slice(1);
-    const bucket = env.share_files;
-    const key = await resolveKey(bucket, id);
-    if (key === 400) return error(400, "Invalid file ID");
-    if (key === 404) return error(404, "Not found");
-    if (key === 409) return error(409, "Multiple files match. Include the file extension.");
-
-    const object = head ? await bucket.head(key) : await bucket.get(key);
-    if (!object) return error(404, "Not found");
+    const key = new URL(request.url).pathname.slice(1);
+    if (!fileName.test(key)) return error(404);
+    let object;
+    try {
+      const bucket = env.share_files;
+      object = head ? await bucket.head(key) : await bucket.get(key);
+    } catch {
+      return error(503);
+    }
+    if (!object) return error(404);
 
     const type = types.get(key.split(".")[1].toLowerCase());
     const disposition = type ? "inline" : "attachment";
