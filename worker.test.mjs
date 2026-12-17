@@ -117,7 +117,7 @@ test("static routes serve the current home page and leave R2 names untouched", a
   assert.deepEqual(config.assets, {
     directory: './public', html_handling: 'none', not_found_handling: 'none', run_worker_first: false
   });
-  assert.equal((await readFile('public/_redirects','utf8')).trim(), '/ /_share/home.html 200');
+  assert.equal(await readFile('public/_redirects','utf8'), redirects);
   assert.equal(await readFile('public/_share/home.html','utf8'), homePage());
   assert.match(homePage(), /受け取ったリンク/);
   assert.match(await readFile('public/_headers','utf8'), /X-Robots-Tag: noindex/);
@@ -129,4 +129,24 @@ test("static routes serve the current home page and leave R2 names untouched", a
     assert.equal(await (await client(name,id+'.pdf')(id)).text(),id+'.pdf');
   }
   assert.equal(await (await client('index.html')('index')).text(), 'index.html');
+});
+
+import {patterns, redirects, gamePath} from './src/decoys.mjs';
+import {gamePage} from './src/game-page.mjs';
+
+test('decoys cover non-document paths only and cannot redirect themselves', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const matches = path => patterns.some(rule => path.startsWith(rule.slice(0,-1)));
+  assert(patterns.length < 100);
+  for (const rule of patterns) {
+    assert.match(rule, /^\/(?:\.[\w.-]+|[\w/-]+\/)\*$/);
+    assert(redirects.includes(rule+' '+gamePath+' 302\n'));
+  }
+  for (const path of ['/.env','/.env.local','/.EnV.local','/.Git/config','/.git/config','/.AWS/credentials','/.svn/entries','/backup/db']) assert(matches(path));
+  for (const path of [gamePath,'/','/.well-known/security.txt','/env','/backup.pdf','/notes.env','/vendor','/20261222']) assert(!matches(path));
+  assert.equal(await readFile('public'+gamePath,'utf8'), gamePage());
+  assert(!((await readFile('public/_share/home.html','utf8')).includes(gamePath)));
+  for (const path of ['env.pdf','backup.pdf','notes.env','vendor.txt']) {
+    assert.equal(await (await client(path)(path)).text(), path);
+  }
 });
