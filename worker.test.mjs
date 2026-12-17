@@ -17,7 +17,7 @@ function client(...keys) {
     new Request("https://share.example/" + path, { method }), { share_files: bucket });
 }
 
-test("root and malformed names never access storage", async () => {
+test("Worker fallback for unmatched and malformed names never accesses storage", async () => {
   const calls = [];
   const env = { share_files: new Proxy({}, { get(_, key) { calls.push(key); } }) };
   for (const path of ["","a/b","a.b.c","a%2Fb","x%2Epdf",".env","日本語.pdf"]) {
@@ -108,4 +108,25 @@ test("ambiguous and missing aliases return identical public responses", async ()
 test("explicit extensions do not list or fall back to other files",async()=>{
   const env={share_files:{get:async()=>null}};
   assert.equal((await worker.fetch(new Request("https://share.example/demo.pdf"),env)).status,404);
+});
+
+test("static routes serve the current home page and leave R2 names untouched", async () => {
+  const {readFile, readdir} = await import('node:fs/promises');
+  const {homePage} = await import('./src/errors.mjs');
+  const config = JSON.parse(await readFile('wrangler.json','utf8'));
+  assert.deepEqual(config.assets, {
+    directory: './public', html_handling: 'none', not_found_handling: 'none', run_worker_first: false
+  });
+  assert.equal((await readFile('public/_redirects','utf8')).trim(), '/ /_share/home.html 200');
+  assert.equal(await readFile('public/_share/home.html','utf8'), homePage());
+  assert.match(homePage(), /受け取ったリンク/);
+  assert.match(await readFile('public/_headers','utf8'), /X-Robots-Tag: noindex/);
+  const names = (await readdir('public')).filter(name => !name.startsWith('_')).sort();
+  assert.deepEqual(names, ['apple-touch-icon.png','favicon.ico','robots.txt']);
+  for (const name of names) {
+    const id = name.split('.')[0];
+    assert.equal((await client(name)(id)).status, 404);
+    assert.equal(await (await client(name,id+'.pdf')(id)).text(),id+'.pdf');
+  }
+  assert.equal(await (await client('index.html')('index')).text(), 'index.html');
 });

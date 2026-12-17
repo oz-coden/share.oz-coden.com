@@ -10,18 +10,22 @@ const types = new Map([
   ["txt", "text/plain; charset=utf-8"],
 ]);
 
+// Static paths must not expose a shadowed R2 object through a short URL.
+const reserved = new Set(['robots.txt', 'favicon.ico', 'apple-touch-icon.png']);
+
 // Only top-level files with one extension are public.
 const fileName = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9]+)$/;
 
 // An extensionless ID is usable only while it has a single public match.
 async function resolveKey(bucket, id) {
+  if (reserved.has(id)) return 404;
   if (fileName.test(id)) return id;
   if (!/^[A-Za-z0-9_-]+$/.test(id)) return 404;
   let match, cursor;
   do {
     const page = await bucket.list({ prefix: id + ".", cursor });
     for (const { key } of page.objects) {
-      if (fileName.exec(key)?.[1] !== id) continue;
+      if (reserved.has(key) || fileName.exec(key)?.[1] !== id) continue;
       if (match) return 404;
       match = key;
     }
