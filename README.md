@@ -12,7 +12,7 @@ favicon.ico、apple-touch-icon.png、robots.txt は静的配信用に予約す�
 
 `src/decoys.mjs` は配布用ファイル名と重ならない設定ファイルや管理用ディレクトリのパスを定義する。合致するリクエストを Static Assets の 302 で専用ゲームへ送る。`/.well-known/` は対象外。これはアクセス制御ではない。秘密情報は public/ にも配布バケットにも置かない。
 
-ゲームの盤面は開始時と次のブロックに進むときだけ、ブラウザで12件の SHA-256 を計算して生成する。計算結果や入力を送信せず、外部の計算ジョブも受け付けない。更新時は `node sync-ui.mjs ../oz-coden.com` で HTML と転送規則を生成してコミットし、`node --test` で検証する。
+ゲーム本体は Play で管理する。更新時は `node sync-ui.mjs ../oz-coden.com` で HTML と転送規則を生成してコミットし、`node --test` で検証する。
 
 ## 配布方法
 

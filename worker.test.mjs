@@ -132,7 +132,6 @@ test("static routes serve the current home page and leave R2 names untouched", a
 });
 
 import {patterns, redirects, gamePath} from './src/decoys.mjs';
-import {gamePage} from './src/game-page.mjs';
 
 test('decoys cover non-document paths only and cannot redirect themselves', async () => {
   const {readFile} = await import('node:fs/promises');
@@ -144,7 +143,8 @@ test('decoys cover non-document paths only and cannot redirect themselves', asyn
   }
   for (const path of ['/.env','/.env.local','/.EnV.local','/.Git/config','/.git/config','/.AWS/credentials','/.svn/entries','/backup/db']) assert(matches(path));
   for (const path of [gamePath,'/','/.well-known/security.txt','/env','/backup.pdf','/notes.env','/vendor','/20261222']) assert(!matches(path));
-  assert.equal(await readFile('public'+gamePath,'utf8'), gamePage());
+  assert.equal(gamePath, 'https://play.oz-coden.com/errors/nice-try/');
+  assert(!redirects.includes('/_share/nice-try.html'));
   assert(!((await readFile('public/_share/home.html','utf8')).includes(gamePath)));
   for (const path of ['env.pdf','backup.pdf','notes.env','vendor.txt']) {
     assert.equal(await (await client(path)(path)).text(), path);
