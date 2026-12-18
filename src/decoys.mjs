@@ -1,5 +1,5 @@
 // Match only paths outside the one-file R2 namespace. Keep /.well-known/ available.
-export const gamePath = '/_share/nice-try.html';
+export const gamePath = 'https://play.oz-coden.com/errors/nice-try/';
 const prefixes = [
   '.env', '.git', '.svn', '.hg', '.bzr', '.DS_Store', '.htaccess', '.htpasswd',
   '.aws', '.ssh', '.azure', '.docker', '.kube', '.config', '.terraform',
