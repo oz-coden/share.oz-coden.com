@@ -127,6 +127,61 @@ button:disabled { cursor: default; opacity: .6; }
     .ui-nav { gap: 3px; }
     .ui-header { gap: 3px; }
 }
+.ui-header { position:relative; z-index:10 }
+.ui-header .ui-nav,.oz-actions,.oz-sections,.oz-group,.oz-group summary,.ui-header .oz-icon:not([hidden]) { display:flex; align-items:center; gap:0 }
+.ui-header .ui-nav { flex:1; justify-content:space-between; gap:10px; margin-left:clamp(4px,3vw,40px) }
+.oz-sections { gap:14px }
+.oz-group { position:relative }
+.oz-group summary { list-style:none; cursor:pointer; width:28px; height:44px; justify-content:center; color:var(--sub); border-radius:6px }
+.oz-group summary::-webkit-details-marker { display:none }
+.oz-group details[open] summary svg { transform:rotate(180deg) }
+.oz-drop { position:absolute; left:-10px; top:100%; width:235px; max-height:min(65vh,420px); overflow:auto; background:var(--bg); border:1px solid var(--rule); border-radius:10px; box-shadow:0 8px 24px #0002; padding:6px; z-index:20 }
+.ui-nav .oz-drop a { padding:0 12px; min-height:42px; justify-content:flex-start; border-radius:6px }
+.ui-header .oz-icon { padding:0; background:none; border:0; color:var(--fg); min-width:42px; min-height:44px; border-radius:6px; cursor:pointer; justify-content:center }
+.ui-header .oz-icon:hover,.oz-group summary:hover,.ui-nav .oz-drop a:hover { background:var(--quiet); color:var(--blue); text-decoration:none }
+.oz-actions { position:relative }
+.oz-actions .oz-source { margin-right:12px }
+.ui-header .oz-icon.oz-find:not([hidden]) { gap:8px; border:1px solid var(--rule); padding:0 12px; min-height:38px; margin-right:4px; color:var(--sub) }
+.oz-message:not(:empty) { position:absolute; right:0; top:100%; padding:10px 14px; border:1px solid var(--rule); border-radius:8px; background:var(--bg); font-size:14px; width:max-content; max-width:80vw; overflow-wrap:anywhere; box-shadow:0 4px 12px #0002 }
+.oz-trail { display:flex; align-items:center; flex-wrap:wrap; gap:0 10px; line-height:1.6; font-size:.87rem; color:var(--sub); overflow-wrap:anywhere; min-width:0 }
+.oz-trail a { color:var(--sub); text-decoration:none; display:inline-flex; align-items:center; min-height:40px }
+.oz-trail a:hover { color:var(--blue); text-decoration:underline }
+.oz-trail i { font-style:normal; opacity:.6 }
+.oz-trail [aria-current] { color:var(--fg) }
+.oz-search { width:min(630px,94vw); max-width:94vw; padding:0; margin:clamp(12px,10vh,104px) auto auto; color:var(--fg); background:var(--bg); border:1px solid var(--rule); border-radius:14px; box-shadow:0 14px 70px #0003; font:16px/1.55 system-ui,sans-serif }
+.oz-search::backdrop { background:#10162066 }
+.oz-search form { display:flex; gap:10px; padding:12px; align-items:center; margin:0 }
+.oz-search input { flex:1; min-width:0; width:100%; background:var(--quiet); color:var(--fg); border:1px solid var(--rule); padding:10px 12px; border-radius:8px; font:inherit }
+.oz-search button { color:var(--blue); background:none; border:0; min-height:44px; cursor:pointer; font:inherit; font-size:.9rem }
+.oz-search output { display:block; padding:0 16px 12px; color:var(--sub); font-size:.85rem }
+.oz-results { max-height:55dvh; overflow:auto; padding:0 8px 8px; overscroll-behavior:contain }
+.oz-results a { color:var(--fg); text-decoration:none; display:block; padding:10px; border-top:1px solid var(--rule); overflow-wrap:anywhere }
+.oz-results a:hover,.oz-results a:focus-visible { background:var(--quiet); outline-offset:-2px }
+.oz-results small { color:var(--blue); margin-right:10px; font-weight:600 }
+.oz-results span { display:block; color:var(--sub); font-size:.86rem; margin-top:3px }
+@media(max-width:990px){
+ .ui-header .oz-icon.oz-find:not([hidden]) { padding:0; margin:0; border:0; color:var(--fg) }
+ .oz-find span,.ui-header .ui-brand span { display:none }
+ .oz-sections { gap:6px }
+ .ui-header .ui-nav { margin:0 }
+}
+@media(max-width:790px){
+ .ui-header { padding:6px 14px 0; display:grid; grid-template-columns:auto 1fr; gap:0; position:relative }
+ .ui-header .ui-nav { display:contents }
+ .oz-actions { grid-area:1 / 2; justify-self:end }
+ .oz-sections { grid-area:2 / 1 / 3 / 3; justify-content:space-between; gap:0; position:relative }
+ .oz-group { position:static }
+ .oz-group summary { width:clamp(28px,9vw,40px) }
+ .oz-group .oz-drop { left:0; width:100%; top:100% }
+ .ui-header .ui-theme select { opacity:0; position:absolute; inset:0; width:100% }
+ .ui-header .ui-brand { min-width:32px }
+ .ui-header .ui-theme svg { left:12px }
+ .oz-message:not(:empty) { z-index:22 }
+}
+@media(max-width:360px){ .ui-header { padding-inline:8px } }
+@media print { .ui-header,.oz-search,.oz-trail {display:none!important} }
+
+
 </style><script>/* Copyright (c) 2026 oz-coden. All rights reserved. */
 (function () {
     'use strict';
@@ -170,10 +225,122 @@ button:disabled { cursor: default; opacity: .6; }
         try { if (!document.execCommand('copy')) throw new Error('コピーできませんでした。'); }
         finally { input.remove(); }
     }
+    const group='.oz-group';
+    function closeMenus(except){
+      for(const d of document.querySelectorAll('.oz-group details[open]')){
+        if(!except?.contains(d)) d.open=false;
+      }
+    }
+    document.addEventListener('pointerover',e=>{
+      const g=e.target.closest(group);
+      if(e.pointerType!=='mouse'||!g||g.contains(e.relatedTarget))return;
+      closeMenus(g);
+      g.querySelector('details').open=true;
+    });
+    document.addEventListener('pointerout',e=>{
+      const g=e.target.closest(group);
+      if(e.pointerType==='mouse'&&g&&!g.contains(e.relatedTarget)&&!g.contains(document.activeElement))
+        g.querySelector('details').open=false;
+    });
+    for(const event of ['click','focusin'])document.addEventListener(event,e=>closeMenus(e.target.closest(group)));
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape')return;
+      const d=document.querySelector('.oz-group details[open]');
+      if(d?.contains(document.activeElement)) d.querySelector('summary').focus();
+      closeMenus();
+    });
+
+    let catalog;
+    function openSearch(opener){
+      const en=document.documentElement.lang==='en';
+      const t=(ja,english)=>en?english:ja;
+      const dialog=document.createElement('dialog');
+      dialog.className='oz-search';
+      dialog.setAttribute('aria-label',opener.title);
+      dialog.innerHTML='<form><input type="search" autocomplete="off" autofocus><button type="button"></button></form><output role="status"></output><div class="oz-results"></div>';
+      const input=dialog.querySelector('input'), status=dialog.querySelector('output'), results=dialog.lastElementChild;
+      input.placeholder=t('作品・教材・ツール・ゲームを検索','Search projects, lessons, tools and games');
+      input.setAttribute('aria-label',opener.title);
+      const close=dialog.querySelector('button');
+      close.textContent=t('閉じる','Close');
+      close.onclick=()=>dialog.close();
+      dialog.onclose=()=>{dialog.remove();opener.focus({preventScroll:true})};
+      dialog.onclick=e=>{
+        const r=dialog.getBoundingClientRect();
+        if(e.target===dialog&&(e.clientY>r.bottom||e.clientY<r.top||e.clientX<r.left||e.clientX>r.right))dialog.close();
+      };
+      const message=opener.parentElement.querySelector('.oz-message');
+      if(message)message.textContent='';
+      document.body.append(dialog);
+      dialog.showModal();
+      input.focus();
+      status.textContent=t('読み込み中…','Loading…');
+      const normalize=s=>s.normalize('NFKC').toLowerCase().trim();
+      let items=[];
+      function update(){
+        const words=normalize(input.value).split(/\s+/).filter(Boolean);
+        const hits=items.filter(x=>words.every(w=>x.text.includes(w)));
+        const score=x=>words.reduce((n,w)=>n+(x.key===w?5:x.key.includes(w)?2:0),0);
+        if(words.length)hits.sort((a,b)=>score(b)-score(a));
+        status.textContent=hits.length?t(hits.length+'件 · 検索語は送信されません',hits.length+' results · Local search'):t('該当なし。別の言葉で検索してください。','No matches. Try another term.');
+        results.replaceChildren(...hits.map(({row:[type,title,summary,url]})=>{
+          const a=document.createElement('a'), tag=document.createElement('small'), desc=document.createElement('span');
+          tag.textContent=type;
+          desc.textContent=summary;
+          a.href=url;
+          a.append(tag,title,desc);
+          if(location.hostname==='tools.oz-coden.com'){a.target='_blank';a.rel='noopener noreferrer'}
+          return a;
+        }));
+        results.scrollTop=0;
+      }
+      dialog.querySelector('form').onsubmit=e=>{e.preventDefault();results.querySelector('a')?.click()};
+      dialog.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(e.isComposing)return;
+        if(e.key==='Escape'){e.preventDefault();dialog.close();return}
+        const next=e.key==='ArrowDown', prev=e.key==='ArrowUp';
+        if(!next&&!prev)return;
+        if(e.target===input&&next){e.preventDefault();results.firstElementChild?.focus()}
+        else if(results.contains(e.target)){e.preventDefault();(next?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus()}
+      });
+      catalog??=fetch('https://oz-coden.com/search-index.json',{credentials:'omit',referrerPolicy:'no-referrer'})
+        .then(r=>{if(!r.ok)throw Error();return r.json()});
+      catalog.then(rows=>{
+        items=rows.map(row=>({row,key:normalize(row[1]),text:normalize(row.join(' '))}));
+        input.oninput=update;
+        update();
+      }).catch(()=>{
+        catalog=null;
+        status.textContent=t('検索データを取得できません。閉じて再度お試しください。','Search unavailable. Close and try again.');
+      });
+    }
+    document.addEventListener('click',async e=>{
+      const search=e.target.closest('.oz-find');
+      if(search&&!document.querySelector('script[src^="/_share/mine.js"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+        e.preventDefault();
+        openSearch(search);
+        return;
+      }
+      const button=e.target.closest('[data-page-copy]');
+      if(!button)return;
+      const message=button.nextElementSibling;
+      const url=new URL(location.href);
+      url.hash=url.search='';
+      if(location.hostname==='play.oz-coden.com'&&new URLSearchParams(location.search).get('mode')==='expert')url.search='?mode=expert';
+      if(location.hostname==='oz-coden.com'&&/^#(?:part-|obj-|source-)[a-z0-9-]+$/.test(location.hash))url.hash=location.hash;
+      clearTimeout(button.timer);
+      try{
+        await copyText(url.href);
+        message.textContent=document.documentElement.lang==='en'?'URL copied':'URLをコピーしました';
+      }catch{message.textContent=url.href}
+      button.timer=setTimeout(()=>{message.textContent=''},3000);
+    });
+
     window.OzUI = Object.freeze({ read, write, readJSON, copyText });
     applyTheme(read(key));
     document.addEventListener('DOMContentLoaded', () => {
-        for (const control of document.querySelectorAll('.ui-theme, [data-oz-open]')) control.hidden = false;
+        for (const control of document.querySelectorAll('.ui-theme, [data-oz-open], [data-page-copy]')) control.hidden = false;
         for (const button of document.querySelectorAll('.ui-copy[data-path]')) {
             const message = button.nextElementSibling;
             const url = new URL(button.dataset.path, 'https://link.oz-coden.com').href;
@@ -252,20 +419,33 @@ footer{font-size:.875rem;color:var(--sub);margin-top:1.5rem}
 </style>
 </head>
 <body><header class="ui-header">
-    <a class="ui-brand" href="https://oz-coden.com/" aria-label="oz-coden トップへ" title="oz-coden トップへ">
-      <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3">
-        <circle cx="10" cy="14" r="8" stroke="currentColor"/><path d="M15 6h11L14 22h12" stroke="var(--blue)"/>
-      </svg><span>oz-coden</span>
+    <a class="ui-brand" href="https://oz-coden.com/" aria-label="oz-coden">
+      <svg aria-hidden="true" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke-width="3"><circle cx="10" cy="14" r="8" stroke="currentColor"/><path d="M15 6h11L14 22h12" stroke="var(--blue)"/></svg><span>oz-coden</span>
     </a>
     <nav class="ui-nav" aria-label="共通ナビゲーション">
-      <a href="https://tools.oz-coden.com/">ツール一覧</a>
-      <a href="https://link.oz-coden.com/">リンク集</a>
-      <a href="https://play.oz-coden.com/">Play</a>
-      <a href="https://github.com/oz-coden/share.oz-coden.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub でソースコードを開く">GitHub</a>
+      <div class="oz-sections">
+      <div class="oz-group"><a href="https://oz-coden.com/">Home</a>
+      <details><summary aria-label="Home のメニュー"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
+      <div class="oz-drop"><a href="https://oz-coden.com/projects/">作品</a><a href="https://oz-coden.com/research/">研究</a><a href="https://oz-coden.com/blog/">ブログ</a><a href="https://oz-coden.com/learn/">学ぶ</a><a href="https://oz-coden.com/about/">自己紹介</a><a href="https://oz-coden.com/contact/">連絡先</a><a href="https://github.oz-coden.com/">GitHub Pages</a><a href="https://share.oz-coden.com/">Share</a></div></details></div>
+      <div class="oz-group"><a href="https://tools.oz-coden.com/">Tools</a>
+      <details><summary aria-label="Tools のメニュー"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
+      <div class="oz-drop"><a href="https://tools.oz-coden.com/webpage-ide/">Web IDE</a><a href="https://tools.oz-coden.com/markdown-editor/">Markdown Editor</a><a href="https://tools.oz-coden.com/json-visualizer/">JSON Path Visualizer</a><a href="https://tools.oz-coden.com/text-analyzer/">文字数カウント</a><a href="https://tools.oz-coden.com/2d-code-generator/">二次元コード</a><a href="https://tools.oz-coden.com/">ツール一覧</a></div></details></div>
+      <div class="oz-group"><a href="https://play.oz-coden.com/">Play</a>
+      <details><summary aria-label="Play のメニュー"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
+      <div class="oz-drop"><a href="https://play.oz-coden.com/errors/">エラー図鑑</a><a href="https://play.oz-coden.com/awards/">実績と称号</a><a href="https://play.oz-coden.com/errors/418/">418 · I'm not a teapot</a><a href="https://play.oz-coden.com/errors/483/">483 · I'm not a freezer</a></div></details></div>
+      <div class="oz-group"><a href="https://link.oz-coden.com/">Link</a>
+      <details><summary aria-label="Link のメニュー"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></summary>
+      <div class="oz-drop"><a href="https://link.oz-coden.com/x">X</a><a href="https://link.oz-coden.com/atcoder">AtCoder</a><a href="https://link.oz-coden.com/atcoder/template">AtCoder Templates</a><a href="https://link.oz-coden.com/github">GitHub ↗</a></div></details></div>
+      </div>
+      <div class="oz-actions">
+      <a class="oz-source" href="https://github.com/oz-coden/share.oz-coden.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub でソースコードを開く">GitHub</a>
+      <a class="oz-icon oz-find" href="https://oz-coden.com/search/" aria-label="サイト横断検索" title="サイト横断検索"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>検索</span></a>
+
+
       <label class="ui-theme" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
         <select data-oz-theme aria-label="表示テーマ"><option value="auto">端末に合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
-      </label>
+      </label></div>
     </nav>
   </header>
 <main>
