@@ -23,8 +23,8 @@ function page(label, title, description, maze) {
 ${head}
 <style>
 main{width:min(100%,54rem);margin:auto;padding:clamp(3rem,10vw,7rem) 1.25rem}
-h1{font-size:clamp(1.65rem,5vw,2.6rem);margin:.35em 0;line-height:1.4}
-main p{max-width:36em;color:var(--sub)}main span{color:var(--blue)}main a{display:inline-block;padding:.65rem 0;margin-right:1.5rem}
+h1{font-size:var(--ui-title);margin:.35em 0;line-height:1.4}
+main p{max-width:36em;color:var(--sub)}main span{color:var(--blue)}main a{display:inline-block;min-height:var(--ui-control-height);padding:.65rem 0;margin-right:1.5rem}
 </style></head><body>${navigation}
 <main ${mainTarget}><span>${label}</span><h1>${title}<span>.</span></h1><p>${description}</p>
 <a href="https://oz-coden.com/">トップへ戻る</a>${maze?'<a href="https://play.oz-coden.com/errors/404/">迷路で遊ぶ</a>':''}</main>${foot}</body></html>`;
